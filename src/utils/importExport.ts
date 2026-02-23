@@ -101,6 +101,12 @@ const MonteCarloConfigSchema = z.object({
   volatilidade: z.number(),
 }).optional();
 
+const PreservationConfigSchema = z.object({
+  rule: z.enum(['end', 'path']),
+  horizonYears: z.number().int().min(1).max(100),
+  minRealFloor: z.number().min(0).max(2).optional(),
+}).optional();
+
 export const ScenarioInputsSchema = z.object({
   // v0 fields
   patrimonio: z.number().nonnegative(),
@@ -119,6 +125,7 @@ export const ScenarioInputsSchema = z.object({
   safeWithdrawal: SafeWithdrawalConfigSchema,
   monteCarlo: MonteCarloConfigSchema,
   horizonte: z.number().int().min(1).max(100).optional(),
+  preservationConfig: PreservationConfigSchema,
 });
 
 export const ScenarioSchema = z.object({

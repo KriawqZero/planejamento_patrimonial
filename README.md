@@ -19,7 +19,7 @@ nvm use 24
 pnpm install
 pnpm dev       # http://localhost:5173
 pnpm build     # Build de produção
-pnpm test      # Testes unitários (39 testes)
+pnpm test      # Testes unitários (51 testes)
 ```
 
 ---
@@ -96,6 +96,37 @@ Clique em qualquer card de KPI para abrir um **drawer lateral** com 3 abas:
 - **Resumo**: patrimônio inicial/final, reinvestimento, premissas
 - **Detalhado**: breakdown linha a linha (rendimento bruto → IR → fee → gasto → reinvestimento)
 - **Auditoria**: log de cálculo com inputs e outputs explícitos para rastreabilidade
+
+---
+
+### Saque Seguro vs. Saque Máx. Preservando Poder de Compra
+
+O sistema oferece **dois conceitos distintos** de retirada mensal:
+
+#### 1. Saque seguro (regra dos 4%)
+- Fórmula simples: `patrimônio × 4% ÷ 12`
+- Percentual configurável (1–10%).
+- Amplamente estudado (Bengen/Trinity Study) para horizontes de 30 anos.
+- **Limitação**: não garante que o patrimônio *real* (ajustado pela inflação) seja preservado. Em cenários com retorno baixo ou inflação alta, o poder de compra do patrimônio pode cair mesmo retirando apenas 4%.
+
+#### 2. Saque máx. preservando poder de compra 🛡
+- Encontra o maior saque mensal em **R$ de hoje** (poder de compra constante) tal que o patrimônio real não caia abaixo de um piso configurável.
+- Em meses futuros, o valor nominal cresce com a inflação — mas o poder de compra permanece fixo.
+- Usa **busca binária** sobre a simulação determinística completa (com impostos, fees, eventos, OPEX e alocação por classes).
+
+**Dois critérios disponíveis:**
+
+| Critério | Regra | Quando usar |
+|----------|-------|-------------|
+| **Fim** | patrimônio real no ano T ≥ P₀ | Aceita variação no meio, exige integridade no fim |
+| **Caminho** | patrimônio real em *todos* os anos ≥ P₀ | Mais rígido; ideal se não quer ver o real cair em nenhum momento |
+
+**Quando usar qual:**
+- Se você quer uma regra simples e histórica → **saque seguro 4%**
+- Se você quer garantir explicitamente que o patrimônio real não diminua → **saque máx. preservando poder de compra**
+- Os dois valores são exibidos lado a lado no card para comparação direta.
+
+> **Método numérico:** bisseção com tolerância de R$1 ou 0,01% do patrimônio, máx. 80 iterações × horizonte em anos. Performance tipicamente < 1ms.
 
 ---
 
@@ -227,10 +258,12 @@ src/
 | Alocação por classes + IR por classe | ✅ Completo |
 | Retorno calculado via alocação (fonte única) | ✅ Completo |
 | Dashboard detalhamento por classe | ✅ Completo |
+| Saque máx. preservando poder de compra | ✅ Completo |
 | FX fixo por par | ✅ MVP |
 | Impostos/fees simplificados (+ por classe) | ✅ Completo |
 | Governança/checklist | ✅ MVP |
 | Monte Carlo (Web Worker) | 🔜 Futuro |
+| MC para saque máx. preservação | ✅ MVP (síncrono) |
 | FX com drift + volatilidade | 🔜 Futuro |
 | Correlação entre classes ≠ 0 | 🔜 Futuro |
 | PDF export | 🔜 Futuro |

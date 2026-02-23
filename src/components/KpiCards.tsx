@@ -1,13 +1,19 @@
 import { useState } from 'react';
-import type { PortfolioComputedResult, ProjectionResult, ScenarioInputs, YearRow } from '../types';
-import { formatBRL, formatPct } from '../utils/format';
+import type {
+  PortfolioComputedResult, ProjectionResult, ScenarioInputs, YearRow,
+  PreservationResult, PreservationConfig,
+} from '../types';
+import { formatBRL, formatBRLCompact, formatPct } from '../utils/format';
 import CardDrawer from './CardDrawer';
+import PreservationDrawer from './PreservationDrawer';
 
 interface Props {
   inputs: ScenarioInputs;
   projection: ProjectionResult;
   monthlySpend: number;
   portfolioResult?: PortfolioComputedResult;
+  preservationResult?: PreservationResult;
+  onPreservationConfigChange?: (cfg: PreservationConfig) => void;
 }
 
 interface CardProps {
@@ -161,7 +167,12 @@ function ClassificationCard({
   );
 }
 
-export default function KpiCards({ inputs, projection, monthlySpend, portfolioResult }: Props) {
+export default function KpiCards({
+  inputs, projection, monthlySpend, portfolioResult,
+  preservationResult, onPreservationConfigChange,
+}: Props) {
+  const [preservationDrawerOpen, setPreservationDrawerOpen] = useState(false);
+
   const { rows, brokeYear, monthlyIncome } = projection;
   const G = monthlySpend * 12;
 
@@ -365,6 +376,171 @@ export default function KpiCards({ inputs, projection, monthlySpend, portfolioRe
           })}
         </div>
       </div>
+
+      {/* ── Seção: Sustentabilidade / Preservação de Poder de Compra ── */}
+      {preservationResult && (
+        <div className="bg-card rounded-2xl border border-outline shadow-sm p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-sm font-bold text-heading flex items-center gap-2">
+                <span className="text-emerald-500">🛡</span>
+                Preservação de Poder de Compra
+              </h2>
+              <p className="text-xs text-muted mt-0.5">
+                Saque máximo mantendo o patrimônio real estável
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {/* Seletor de critério */}
+              <div className="flex rounded-lg border border-outline overflow-hidden">
+                {(['end', 'path'] as const).map((r) => (
+                  <button
+                    key={r}
+                    onClick={() =>
+                      onPreservationConfigChange?.({
+                        ...(inputs.preservationConfig ?? { rule: 'end', horizonYears: 30 }),
+                        rule: r,
+                      })
+                    }
+                    className={`px-2 py-1 text-[10px] font-semibold transition-colors ${
+                      (inputs.preservationConfig?.rule ?? 'end') === r
+                        ? 'bg-brand text-brand-fg'
+                        : 'text-muted hover:bg-card-alt'
+                    }`}
+                    title={r === 'end' ? 'Preserva somente no fim do horizonte' : 'Preserva a cada ano (mais rígido)'}
+                  >
+                    {r === 'end' ? 'Fim' : 'Caminho'}
+                  </button>
+                ))}
+              </div>
+              {/* Seletor de horizonte */}
+              <div className="flex rounded-lg border border-outline overflow-hidden">
+                {[10, 20, 30, 50].map((yr) => (
+                  <button
+                    key={yr}
+                    onClick={() =>
+                      onPreservationConfigChange?.({
+                        ...(inputs.preservationConfig ?? { rule: 'end', horizonYears: 30 }),
+                        horizonYears: yr,
+                      })
+                    }
+                    className={`px-2 py-1 text-[10px] font-semibold transition-colors ${
+                      (inputs.preservationConfig?.horizonYears ?? 30) === yr
+                        ? 'bg-brand text-brand-fg'
+                        : 'text-muted hover:bg-card-alt'
+                    }`}
+                  >
+                    {yr}a
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Card principal */}
+            <button
+              onClick={() => setPreservationDrawerOpen(true)}
+              className={`col-span-1 sm:col-span-1 rounded-xl border p-4 text-left transition-all hover:shadow-md hover:scale-[1.01] ${
+                preservationResult.maxMonthlyWithdrawal > 0
+                  ? 'bg-emerald-50 border-emerald-200 dark:bg-ctp-green/10 dark:border-ctp-green/30'
+                  : 'bg-red-50 border-red-200 dark:bg-ctp-red/10 dark:border-ctp-red/30'
+              }`}
+            >
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-muted mb-2">
+                Saque máx. preservando poder de compra
+              </p>
+              <p className={`text-2xl font-bold tabular-nums ${
+                preservationResult.maxMonthlyWithdrawal > 0
+                  ? 'text-emerald-700 dark:text-ctp-green'
+                  : 'text-red-600 dark:text-ctp-red'
+              }`}>
+                {formatBRL(preservationResult.maxMonthlyWithdrawal)}
+                <span className="text-sm font-normal text-muted ml-1">/mês</span>
+              </p>
+              <p className="text-xs text-muted mt-1">
+                R$ de hoje · poder de compra constante
+              </p>
+              <p className="text-[10px] text-muted/70 mt-1.5">
+                Clique para ver gráfico e premissas →
+              </p>
+            </button>
+
+            {/* Comparação com saque seguro 4% */}
+            {monthlyIncome?.safeWithdrawalMensal !== undefined && (
+              <div className="rounded-xl border border-outline bg-card-alt p-4">
+                <p className="text-[10px] uppercase tracking-wider font-semibold text-muted mb-2">
+                  Saque seguro (4% a.a.)
+                </p>
+                <p className="text-2xl font-bold tabular-nums text-amber-600 dark:text-ctp-yellow">
+                  {formatBRL(monthlyIncome.safeWithdrawalMensal)}
+                  <span className="text-sm font-normal text-muted ml-1">/mês</span>
+                </p>
+                <p className={`text-xs mt-1 font-medium ${
+                  preservationResult.maxMonthlyWithdrawal >= monthlyIncome.safeWithdrawalMensal
+                    ? 'text-emerald-600 dark:text-ctp-green'
+                    : 'text-red-500 dark:text-ctp-red'
+                }`}>
+                  {preservationResult.maxMonthlyWithdrawal >= monthlyIncome.safeWithdrawalMensal
+                    ? `Preservação admite +${formatBRL(preservationResult.maxMonthlyWithdrawal - monthlyIncome.safeWithdrawalMensal)}`
+                    : `4% excede preservação em ${formatBRL(monthlyIncome.safeWithdrawalMensal - preservationResult.maxMonthlyWithdrawal)}`}
+                </p>
+                <p className="text-[10px] text-muted/70 mt-1">
+                  Patrimônio × 4% ÷ 12
+                </p>
+              </div>
+            )}
+
+            {/* Diagnóstico */}
+            <div className="rounded-xl border border-outline bg-card-alt p-4">
+              <p className="text-[10px] uppercase tracking-wider font-semibold text-muted mb-2">
+                Diagnóstico — {preservationResult.horizonYears} anos
+              </p>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-muted">Real final</span>
+                  <span className="tabular-nums font-medium">
+                    {formatBRLCompact(preservationResult.diagnostics.finalRealWealth)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Mínimo real</span>
+                  <span className="tabular-nums font-medium">
+                    {formatBRLCompact(preservationResult.diagnostics.minRealWealth)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Retorno líq. nominal</span>
+                  <span className="tabular-nums font-medium">
+                    {formatPct(preservationResult.diagnostics.effectiveAnnualNetReturn * 100, 2)}
+                  </span>
+                </div>
+                {preservationResult.diagnostics.bindingConstraintYear !== null && (
+                  <div className="flex justify-between">
+                    <span className="text-amber-600 dark:text-ctp-yellow">Restrição ativa</span>
+                    <span className="tabular-nums font-medium text-amber-600 dark:text-ctp-yellow">
+                      Ano {preservationResult.diagnostics.bindingConstraintYear}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Drawer de preservação */}
+      {preservationResult && (
+        <PreservationDrawer
+          open={preservationDrawerOpen}
+          onClose={() => setPreservationDrawerOpen(false)}
+          result={preservationResult}
+          p0={inputs.patrimonio}
+          safeWithdrawalMonthly={monthlyIncome?.safeWithdrawalMensal}
+          currentConfig={inputs.preservationConfig ?? { rule: 'end', horizonYears: 30 }}
+          onConfigChange={(cfg) => onPreservationConfigChange?.(cfg)}
+        />
+      )}
     </div>
   );
 }

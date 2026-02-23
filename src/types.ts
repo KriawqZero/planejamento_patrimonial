@@ -184,6 +184,7 @@ export interface ScenarioInputs {
   safeWithdrawal?: SafeWithdrawalConfig;
   monteCarlo?: MonteCarloConfig;
   horizonte?: number;        // anos de projeção (default: 20)
+  preservationConfig?: PreservationConfig;
 }
 
 // ── Scenario ───────────────────────────────────────────────────────
@@ -258,6 +259,54 @@ export interface MonteCarloResult {
   probManteve: number;   // % simulações que não quebraram
   probDrawdown: number;  // % simulações com drawdown > 30%
   finalValues: number[]; // valores finais de todas as simulações
+}
+
+// ── Preservation of Real Purchasing Power ─────────────────────
+
+/**
+ * Critério e horizonte para o cálculo de "saque máximo preservando poder de compra".
+ * Persistido no cenário — backward compat (tudo opcional).
+ */
+export interface PreservationConfig {
+  /** 'end' = preserva no fim do horizonte; 'path' = preserva a cada ano (mais rígido) */
+  rule: 'end' | 'path';
+  /** Horizonte em anos. Aceita 10, 20, 30, 50. */
+  horizonYears: number;
+  /**
+   * Piso mínimo do patrimônio real como fração de P0.
+   * Ex: 1.0 = não pode perder nada. 0.8 = tolera perda de 20%.
+   * Default: 1.0
+   */
+  minRealFloor?: number;
+}
+
+export interface PreservationDiagnostics {
+  /** Ano em que a restrição ficou mais próxima do limite (rule=path) */
+  bindingConstraintYear: number | null;
+  /** Patrimônio real no fim do horizonte (poder de compra de hoje) */
+  finalRealWealth: number;
+  /** Menor patrimônio real atingido ao longo do caminho */
+  minRealWealth: number;
+  /** Retorno anual líquido efetivo usado na simulação */
+  effectiveAnnualNetReturn: number;
+  /** Patrimônio real de referência (P0) */
+  p0Real: number;
+  /** Resumo das premissas usadas */
+  assumptionsSummary: string[];
+  /** Série do patrimônio real ano a ano com o saque encontrado */
+  realWealthPath: number[];
+}
+
+export interface PreservationResult {
+  /**
+   * Saque mensal máximo em R$ de hoje (poder de compra constante).
+   * Em meses futuros, o valor nominal cresce com a inflação.
+   * 0 = impossível preservar com qualquer saque positivo.
+   */
+  maxMonthlyWithdrawal: number;
+  rule: 'end' | 'path';
+  horizonYears: number;
+  diagnostics: PreservationDiagnostics;
 }
 
 // ── Governance ─────────────────────────────────────────────────────

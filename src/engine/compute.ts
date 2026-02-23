@@ -17,7 +17,7 @@ import type {
 
 // ── Helpers ───────────────────────────────────────────────────────
 
-function isoYearOf(dateStr: string): number {
+export function isoYearOf(dateStr: string): number {
   return new Date(dateStr).getFullYear();
 }
 
@@ -154,7 +154,7 @@ export function computePortfolioFromAllocation(
 }
 
 /** OPEX anual total dos ativos */
-function totalAssetOpex(assets: AssetItem[], year: number, baseYear: number): number {
+export function totalAssetOpex(assets: AssetItem[], year: number, baseYear: number): number {
   return assets.reduce((sum, a) => {
     const acqYear = a.capexDate ? isoYearOf(a.capexDate) : baseYear;
     if (year < acqYear) return sum;
@@ -163,7 +163,7 @@ function totalAssetOpex(assets: AssetItem[], year: number, baseYear: number): nu
 }
 
 /** Aplica eventos do ano ao patrimônio. Retorna ajuste de patrimônio e gasto */
-function applyEvents(
+export function applyEvents(
   events: TimelineEvent[],
   year: number,
   baseYear: number,

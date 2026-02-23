@@ -53,6 +53,9 @@
   --c-brand:       #059669;  /* emerald-600 */
   --c-brand-hover: #047857;  /* emerald-700 */
   --c-brand-fg:    #ffffff;
+
+  /* Popover (tooltips, modals) */
+  --c-popover:     #ffffff;
 }
 
 .dark {
@@ -80,6 +83,9 @@
   --c-brand:       #A6DA95;  /* ctp-green */
   --c-brand-hover: #b7e3a5;
   --c-brand-fg:    #1E2030;
+
+  /* Popover */
+  --c-popover:     #2a2d3e;
 }
 
 /* ─── Map tokens to Tailwind utilities ─── */
@@ -99,6 +105,13 @@
   --color-brand:       var(--c-brand);
   --color-brand-hover: var(--c-brand-hover);
   --color-brand-fg:    var(--c-brand-fg);
+  --color-popover:     var(--c-popover);
+}
+
+/* ─── Utilities ─── */
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
 /* ─── Base resets ─── */

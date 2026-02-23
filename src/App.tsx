@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAppStore } from './store/useAppStore';
 import { computeProjection } from './engine/compute';
+import { computeMaxMonthlyWithdrawalPreservingRealPower } from './engine/preservation';
 import ScenarioSelector from './components/ScenarioSelector';
 import InputsForm from './components/InputsForm';
 import ExpenseEditor from './components/ExpenseEditor';
@@ -17,7 +18,11 @@ import GovernancePanel from './components/GovernancePanel';
 import FxSafeWithdrawalPanel from './components/FxSafeWithdrawalPanel';
 import AllocationBreakdown from './components/AllocationBreakdown';
 
-export default function App() {
+interface Props {
+  onSwitchToV2?: () => void;
+}
+
+export default function App({ onSwitchToV2 }: Props = {}) {
   const {
     scenarios,
     currentId,
@@ -74,6 +79,23 @@ export default function App() {
     ? (projection.portfolioResult?.portfolioReturnGrossAnnual ?? 0) * 100
     : inputs.retornoAnual;
 
+  // Saque máximo preservando poder de compra
+  const preservationResult = useMemo(
+    () =>
+      computeMaxMonthlyWithdrawalPreservingRealPower({
+        P0: inputs.patrimonio,
+        r: inputs.retornoAnual / 100,
+        i: inputs.inflacao / 100,
+        t: inputs.imposto / 100,
+        feeAnual: (inputs.taxConfig?.feeAnual ?? 0) / 100,
+        assets: inputs.assets ?? [],
+        events: inputs.events ?? [],
+        portfolio: inputs.portfolio,
+        preservationConfig: inputs.preservationConfig,
+      }),
+    [inputs]
+  );
+
   const handleSave = (name: string) => storeSave(name);
 
   return (
@@ -94,6 +116,19 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3">
+            {onSwitchToV2 && (
+              <button
+                onClick={onSwitchToV2}
+                className="flex items-center gap-1.5 h-8 px-3 rounded-lg border border-brand/40 bg-brand/5 text-brand text-xs font-semibold hover:bg-brand/10 transition-colors"
+                title="Experimentar a nova interface V2 (bank-like)"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                Interface V2
+              </button>
+            )}
             <ThemeToggle />
             <ScenarioSelector
               scenarios={scenarios}
@@ -170,6 +205,10 @@ export default function App() {
               projection={projection}
               monthlySpend={monthlySpend}
               portfolioResult={projection.portfolioResult}
+              preservationResult={preservationResult}
+              onPreservationConfigChange={(cfg) =>
+                setInputs({ ...inputs, preservationConfig: cfg })
+              }
             />
             {projection.portfolioResult && (
               <AllocationBreakdown
