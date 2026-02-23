@@ -1,5 +1,107 @@
 @import "tailwindcss";
 
+/* ─── Dark mode variant (class-based) ─── */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─── Catppuccin Macchiato palette ─── */
+@theme {
+  --color-ctp-base:     #24273A;
+  --color-ctp-mantle:   #1E2030;
+  --color-ctp-crust:    #181926;
+  --color-ctp-text:     #CAD3F5;
+  --color-ctp-subtext0: #A5ADCB;
+  --color-ctp-subtext1: #B8C0E0;
+  --color-ctp-surface0: #363A4F;
+  --color-ctp-surface1: #494D64;
+  --color-ctp-surface2: #5B6078;
+  --color-ctp-overlay0: #6E738D;
+  --color-ctp-overlay1: #8087A2;
+  --color-ctp-overlay2: #939AB7;
+  --color-ctp-blue:     #8AADF4;
+  --color-ctp-lavender: #B7BDF8;
+  --color-ctp-mauve:    #C6A0F6;
+  --color-ctp-green:    #A6DA95;
+  --color-ctp-yellow:   #EED49F;
+  --color-ctp-peach:    #F5A97F;
+  --color-ctp-red:      #ED8796;
+  --color-ctp-teal:     #8BD5CA;
+}
+
+/* ─── Semantic design tokens ─── */
+:root {
+  /* Backgrounds */
+  --c-page:        #f8fafc;  /* slate-50  */
+  --c-card:        #ffffff;
+  --c-card-alt:    #f8fafc;  /* slate-50  */
+  --c-raised:      #ffffff;
+
+  /* Borders */
+  --c-outline:     #e2e8f0;  /* slate-200 */
+  --c-faint:       #f1f5f9;  /* slate-100 */
+
+  /* Text */
+  --c-heading:     #0f172a;  /* slate-900 */
+  --c-body:        #334155;  /* slate-700 */
+  --c-muted:       #94a3b8;  /* slate-400 */
+  --c-subtle:      #64748b;  /* slate-500 */
+
+  /* Input */
+  --c-input:       #ffffff;
+  --c-input-ring:  #059669;  /* emerald-600 */
+
+  /* Brand */
+  --c-brand:       #059669;  /* emerald-600 */
+  --c-brand-hover: #047857;  /* emerald-700 */
+  --c-brand-fg:    #ffffff;
+}
+
+.dark {
+  /* Backgrounds */
+  --c-page:        #24273A;  /* ctp-base   */
+  --c-card:        #1E2030;  /* ctp-mantle */
+  --c-card-alt:    #2a2d3e;
+  --c-raised:      #363A4F;  /* ctp-surface0 */
+
+  /* Borders */
+  --c-outline:     #363A4F;  /* ctp-surface0 */
+  --c-faint:       #2a2d3e;
+
+  /* Text */
+  --c-heading:     #CAD3F5;  /* ctp-text     */
+  --c-body:        #B8C0E0;  /* ctp-subtext1 */
+  --c-muted:       #A5ADCB;  /* ctp-subtext0 */
+  --c-subtle:      #8087A2;  /* ctp-overlay1 */
+
+  /* Input */
+  --c-input:       #1E2030;
+  --c-input-ring:  #A6DA95;  /* ctp-green */
+
+  /* Brand */
+  --c-brand:       #A6DA95;  /* ctp-green */
+  --c-brand-hover: #b7e3a5;
+  --c-brand-fg:    #1E2030;
+}
+
+/* ─── Map tokens to Tailwind utilities ─── */
+@theme inline {
+  --color-page:        var(--c-page);
+  --color-card:        var(--c-card);
+  --color-card-alt:    var(--c-card-alt);
+  --color-raised:      var(--c-raised);
+  --color-outline:     var(--c-outline);
+  --color-faint:       var(--c-faint);
+  --color-heading:     var(--c-heading);
+  --color-body:        var(--c-body);
+  --color-muted:       var(--c-muted);
+  --color-subtle:      var(--c-subtle);
+  --color-input:       var(--c-input);
+  --color-input-ring:  var(--c-input-ring);
+  --color-brand:       var(--c-brand);
+  --color-brand-hover: var(--c-brand-hover);
+  --color-brand-fg:    var(--c-brand-fg);
+}
+
+/* ─── Base resets ─── */
 @layer base {
   * {
     box-sizing: border-box;
@@ -22,6 +124,19 @@
 
   input[type='range'] {
     height: 4px;
+    border-radius: 9999px;
+  }
+
+  /* Scrollbar dark mode */
+  .dark ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .dark ::-webkit-scrollbar-track {
+    background: var(--c-card);
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    background: var(--c-outline);
     border-radius: 9999px;
   }
 }
